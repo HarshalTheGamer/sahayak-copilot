@@ -72,13 +72,27 @@ class Settings(BaseSettings):
         return v
 
     def model_post_init(self, __context) -> None:
-        # Track whether SESSION_SECRET was intentionally supplied vs auto-generated
         import os
+        from pathlib import Path
+
+        # On Vercel Serverless Functions, the deployment bundle is read-only; use /tmp for SQLite
+        if os.environ.get("VERCEL") and not os.environ.get("DB_PATH"):
+            self.db_path = "/tmp/sahayak_cbs.db"
+
+        # Automatically trust Vercel preview/production hostnames if provided
+        origins = list(self.allowed_origins) if isinstance(self.allowed_origins, list) else []
+        for env_host in (os.environ.get("VERCEL_URL"), os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")):
+            if env_host:
+                url = f"https://{env_host.strip().rstrip('/')}"
+                if url not in origins:
+                    origins.append(url)
+        self.allowed_origins = origins
+
+        # Track whether SESSION_SECRET was intentionally supplied vs auto-generated
         raw_env = os.environ.get("SESSION_SECRET", "").strip()
         if raw_env:
             self.session_secret_explicit = True
         else:
-            from pathlib import Path
             for env_file in (Path(".env"), Path("../.env")):
                 if env_file.exists():
                     for line in env_file.read_text(encoding="utf-8", errors="ignore").splitlines():

@@ -70,3 +70,18 @@ When your GCP project and billing credits are active:
    GOOGLE_CLOUD_PROJECT=YOUR_GCP_PROJECT_ID ./deploy.sh
    ```
 3. **Or via Cloud Build:** `cloudbuild.yaml` builds the multi-stage non-root Docker image (`Dockerfile`) and deploys to `asia-south1` (Mumbai) with `--session-affinity`, `--min-instances=1`, `--timeout=3600`, `AI_PROVIDER=vertexai`, and `REQUIRE_MANAGER_PIN=true`.
+
+---
+
+## Vercel Deployment Provision (Alternative to GCP Billing)
+Includes `vercel.json` (Vercel Services routing `frontend/` Vite + `backend/main.py` FastAPI with `maxDuration: 300` for Fluid Compute WebSockets) and automatic `/tmp/sahayak_cbs.db` SQLite fallback on Vercel:
+1. Push this repo to GitHub (`git push -u origin main`).
+2. Import the repository in **Vercel -> Add New Project** (or run `npx vercel --prod`).
+3. Set Environment Variables in Vercel Project Settings:
+   - `APP_ENV=production`
+   - `AI_PROVIDER=gemini_api`
+   - `GEMINI_API_KEY=<your key>`
+   - `SESSION_SECRET=<32-byte hex>`
+   - `REQUIRE_MANAGER_PIN=true`
+   - `MANAGER_PIN=2580`
+*(Note: Vercel Hobby Fluid Compute caps WebSocket connections at 300s per session and resets `/tmp` on cold starts; for multi-hour branch shifts and persistent storage, deploy via Cloud Run + Cloud SQL.)*

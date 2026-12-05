@@ -106,3 +106,15 @@ def test_context_update_formatting():
     assert "Ramesh Patil" in txt
     assert "UTR-433591" in txt
     assert "Silent Co-Listener" in txt
+
+
+def test_vercel_env_defaults_and_entrypoint(monkeypatch):
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.setenv("VERCEL_URL", "sahayak-preview.vercel.app")
+    monkeypatch.delenv("DB_PATH", raising=False)
+    s = Settings()
+    assert s.db_path == "/tmp/sahayak_cbs.db"
+    assert "https://sahayak-preview.vercel.app" in s.allowed_origins
+
+    from main import app as root_app
+    assert root_app is not None
