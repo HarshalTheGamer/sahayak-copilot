@@ -1,0 +1,38 @@
+steps:
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - "build"
+      - "-t"
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/sahayak-copilot:${SHORT_SHA}"
+      - "."
+
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - "push"
+      - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/sahayak-copilot:${SHORT_SHA}"
+
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: "gcloud"
+    args:
+      - "run"
+      - "deploy"
+      - "sahayak-copilot"
+      - "--image=${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/sahayak-copilot:${SHORT_SHA}"
+      - "--region=${_REGION}"
+      - "--platform=managed"
+      - "--allow-unauthenticated"
+      - "--session-affinity"
+      - "--timeout=3600"
+      - "--min-instances=1"
+      - "--max-instances=5"
+      - "--memory=1Gi"
+      - "--cpu=1"
+      - "--set-env-vars=APP_ENV=production,AI_PROVIDER=vertexai,USE_VERTEXAI=true,GOOGLE_CLOUD_PROJECT=${PROJECT_ID},VERTEX_LOCATION=us-central1,SESSION_SECRET=${_SESSION_SECRET},REQUIRE_MANAGER_PIN=true"
+
+substitutions:
+  _REGION: asia-south1
+  _REPO: sahayak
+  _SESSION_SECRET: "REPLACE_WITH_32BYTE_HEX_SECRET_OR_SECRET_MANAGER"
+
+images:
+  - "${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_REPO}/sahayak-copilot:${SHORT_SHA}"
